@@ -3,7 +3,7 @@ import json
 import time
 from typing import Any, Callable
 from langgraph.graph import END, StateGraph
-from pydantic import ValidationError
+from pydantic import BaseModel, Field, ValidationError
 
 from app.agent.guardrails import evaluate_booking_guardrail, evaluate_borrow_guardrail
 from app.agent.llm import get_llm_client, get_model_name
@@ -22,6 +22,11 @@ from app.config import get_settings
 from app.observability.tracer import ExecutionTracer
 from app.services import library_service
 
+
+class RoomDetailInput(BaseModel):
+    room_id: str = Field(..., description="Kode ruang rapat, misalnya R-101 atau R-201")
+
+
 _retriever = PolicyRetriever()
 
 TOOL_DEFINITIONS: list[dict[str, Any]] = [
@@ -39,6 +44,22 @@ TOOL_DEFINITIONS: list[dict[str, Any]] = [
             "name": "get_member_status",
             "description": "Cek profil anggota, status aktif, jumlah buku dipinjam, dan tunggakan denda.",
             "parameters": MemberStatusInput.model_json_schema(),
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "list_my_loans",
+            "description": "Tampilkan daftar peminjaman buku milik anggota berdasarkan NIM.",
+            "parameters": MemberStatusInput.model_json_schema(),
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "get_room_detail",
+            "description": "Lihat detail ruang rapat (nama, lantai, kapasitas, fasilitas) berdasarkan kode ruang.",
+            "parameters": RoomDetailInput.model_json_schema(),
         },
     },
     {
@@ -141,6 +162,15 @@ def _dispatch_tool(
             args = MemberStatusInput.model_validate(parsed_json)
             data = library_service.get_member(args.nim)
             result = data or {"error": f"Anggota NIM {args.nim} tidak ditemukan."}
+
+        elif name == "list_my_loans":
+            args = MemberStatusInput.model_validate(parsed_json)
+            result = {"loans": library_service.list_loans(nim=args.nim)}
+
+        elif name == "get_room_detail":
+            args = RoomDetailInput.model_validate(parsed_json)
+            data = library_service.get_room_detail(room_id=args.room_id)
+            result = data or {"error": f"Ruang rapat {args.room_id} tidak ditemukan."}
 
         elif name == "search_books":
             args = SearchBooksInput.model_validate(parsed_json)

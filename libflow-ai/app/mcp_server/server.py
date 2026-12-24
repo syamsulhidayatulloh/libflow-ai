@@ -34,6 +34,12 @@ def get_member_status(nim: str) -> dict:
 
 
 @mcp.tool()
+def list_my_loans(nim: str) -> list[dict]:
+    """Tampilkan daftar peminjaman buku milik anggota berdasarkan NIM."""
+    return library_service.list_loans(nim=nim)
+
+
+@mcp.tool()
 def borrow_book(nim: str, book_id: str) -> dict:
     """Pinjamkan buku kepada anggota aktif tanpa denda dan terbitkan PDF bukti pinjam."""
     return library_service.borrow_book(nim=nim, book_id=book_id)
@@ -43,6 +49,13 @@ def borrow_book(nim: str, book_id: str) -> dict:
 def renew_book_loan(loan_id: str) -> dict:
     """Perpanjang masa pinjam buku aktif sebanyak 1 kali (7 hari)."""
     return library_service.renew_loan(loan_id=loan_id)
+
+
+@mcp.tool()
+def get_room_detail(room_id: str) -> dict:
+    """Lihat detail ruang rapat (nama, lantai, kapasitas, fasilitas) berdasarkan kode ruang."""
+    data = library_service.get_room_detail(room_id=room_id)
+    return data or {"error": f"Ruang rapat {room_id} tidak ditemukan."}
 
 
 @mcp.tool()

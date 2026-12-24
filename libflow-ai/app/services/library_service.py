@@ -250,6 +250,18 @@ def list_rooms(db_path: Path | None = None) -> list[dict]:
         conn.close()
 
 
+def get_room_detail(room_id: str, db_path: Path | None = None) -> dict | None:
+    conn = get_connection(db_path)
+    try:
+        row = conn.execute(
+            "SELECT * FROM rooms WHERE room_id = ?",
+            (room_id.strip().upper(),),
+        ).fetchone()
+        return dict(row) if row else None
+    finally:
+        conn.close()
+
+
 def list_bookings(booking_date: str | None = None, db_path: Path | None = None) -> list[dict]:
     conn = get_connection(db_path)
     try:
